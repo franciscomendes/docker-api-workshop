@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: workshop
+      POSTGRES_PASSWORD: workshop
+      POSTGRES_DB: tareas
+    volumes:
+      - datos_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U workshop -d tareas"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # El host "db" es el nombre del servicio: Compose crea una red
+      # interna donde los contenedores se encuentran por su nombre
+      DATABASE_URL: postgresql+psycopg://workshop:workshop@db:5432/tareas
+      ENTORNO: compose
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  datos_db:
